@@ -1,0 +1,16 @@
+# Python virtual environment
+venv/
+.venv/
+
+# Byte-compiled / cache files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# IDE / OS files
+.DS_Store
+.vscode/
+.idea/
