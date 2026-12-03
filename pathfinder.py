@@ -3,32 +3,33 @@ pathfinder.py — Shortest path search algorithm module (Olia's branch).
 
 Finds the shortest path from 'S' to 'E' in an n x m maze matrix.
 Output contract:
-    - List of coordinate tuples [(r, c), ...] representing the shortest path.
-    - -1 if there is no exit / no valid path exists.
-
-NOTE: Current implementation is a mock scaffold returning precomputed paths
-for known mock mazes and -1 for unsolvable cases.
+- List of coordinate tuples [(r, c), ...] representing the shortest path.
+- -1 if there is no exit / no valid path exists.
 """
 
 from __future__ import annotations
 
+from collections import deque
 from typing import TypeAlias
 
 Grid: TypeAlias = list[list[str]]
 Coord: TypeAlias = tuple[int, int]
 PathResult: TypeAlias = list[Coord] | int
 
-# Precomputed mock paths for the sample and generated mock mazes
-_MOCK_PATHS: dict[tuple[int, int], list[Coord]] = {
-    # 5x8 sample maze: S=(1, 1) -> E=(2, 5)
-    (5, 8): [(1, 1), (2, 1), (3, 1), (3, 2), (3, 3), (3, 4), (3, 5), (2, 5)],
-    # 7x11 generated mock maze: S=(1, 1) -> E=(5, 9)
-    (7, 11): [
-        (1, 1), (2, 1), (3, 1), (4, 1), (5, 1),
-        (5, 2), (5, 3), (5, 4), (5, 5), (5, 6), (5, 7),
-        (4, 7), (3, 7), (3, 8), (3, 9), (4, 9), (5, 9),
-    ],
-}
+
+def _find_endpoints(grid: Grid) -> tuple[Coord | None, Coord | None]:
+    """Locate 'S' (start) and 'E' (end) coordinates in the maze grid."""
+    start: Coord | None = None
+    end: Coord | None = None
+
+    for r, row in enumerate(grid):
+        for c, coll in enumerate(row):
+            if coll == "S":
+                start = (r, c)
+            elif coll == "E":
+                end = (r, c)
+
+    return start, end
 
 
 def find_shortest_path(
@@ -37,33 +38,73 @@ def find_shortest_path(
     end: Coord | None = None,
 ) -> PathResult:
     """
-    [MOCK] Find the shortest path from start to end in the maze.
+    Find the shortest path from start to end in the maze using BFS.
 
     Args:
         grid: 2D maze matrix containing '#', '.', 'S', 'E'.
-        start: Optional (row, col) start coordinate.
-        end: Optional (row, col) end coordinate.
+        start: Optional (row, col) start coordinate. Detected from 'S' if None.
+        end: Optional (row, col) end coordinate. Detected from 'E' if None.
 
     Returns:
         List of (row, col) tuples for the shortest path, or -1 if unreachable.
-
-    TODO (Olia):
-        - Implement Breadth-First Search (BFS) with O(n * m) time complexity.
-        - Optionally compare with A* / Dijkstra for heuristics & weighted variants.
-        - Handle edge cases: start == end, missing S/E, large grids (n, m < 10^4).
     """
-    _ = (start, end)
     if not grid or not grid[0]:
         return -1
 
-    shape = (len(grid), len(grid[0]))
+    if start is None or end is None:
+        detected_start, detected_end = _find_endpoints(grid)
+        start = start if start is not None else detected_start
+        end = end if end is not None else detected_end
 
-    # Detect the unsolvable mock maze (where E is sealed off in row 3, col 5)
-    if shape == (5, 8) and grid[2][4] == "#" and grid[2][5] == "#":
+    if start is None or end is None:
         return -1
 
-    if shape in _MOCK_PATHS:
-        return list(_MOCK_PATHS[shape])
+    rows, cols = len(grid), len(grid[0])
+    if not (
+        0 <= start[0] < rows
+        and 0 <= start[1] < cols
+        and 0 <= end[0] < rows
+        and 0 <= end[1] < cols
+    ):
+        return -1
 
-    # Fallback mock response for unrecognized shapes until BFS is implemented
-    return -1
+    if grid[start[0]][start[1]] == "#" or grid[end[0]][end[1]] == "#":
+        return -1
+
+    previous: list[list[Coord | None]] = [[None] * cols for _ in range(rows)]
+    previous[start[0]][start[1]] = start
+    queue = deque([start])
+
+    directions = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+    while queue:
+        current_row, current_col = queue.popleft()
+
+        if (current_row, current_col) == end:
+            break
+
+        for delta_row, delta_col in directions:
+            next_row = current_row + delta_row
+            next_col = current_col + delta_col
+
+            if (
+                0 <= next_row < rows
+                and 0 <= next_col < cols
+                and grid[next_row][next_col] != "#"
+                and previous[next_row][next_col] is None
+            ):
+                previous[next_row][next_col] = (current_row, current_col)
+                queue.append((next_row, next_col))
+
+    if previous[end[0]][end[1]] is None:
+        return -1
+
+    path: list[Coord] = []
+    current = end
+    while current != start:
+        path.append(current)
+        current = previous[current[0]][current[1]]
+
+    path.append(start)
+    path.reverse()
+    return path
