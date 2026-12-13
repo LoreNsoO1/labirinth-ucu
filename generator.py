@@ -19,13 +19,13 @@
 import random
 
 
-def grid_to_text(grid):
-    'робить лабіринт видимим стрінгом'
-    grid_text = ''
-    for i in grid:
-        grid_text += ''.join(i) + '\n'
+# def grid_to_text(grid):
+#     'робить лабіринт видимим стрінгом'
+#     grid_text = ''
+#     for i in grid:
+#         grid_text += ''.join(i) + '\n'
 
-    return grid_text
+#     return grid_text
 
 def generate_maze(rows, cols):
     """Повертає випадковий лабіринт розміром rows x cols."""
